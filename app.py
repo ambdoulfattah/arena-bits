@@ -3,6 +3,7 @@
 Lecture seule : aucune donnée n'est écrite. Pas de cache : la base est relue
 à chaque rafraîchissement (toutes les 5 secondes).
 """
+import html
 from datetime import datetime
 
 import folium
@@ -55,6 +56,12 @@ def _charger():
     }
 
 
+def _popup(titre, lignes):
+    """Popup cliquable : titre (nom) + lignes « libellé : valeur » (type, gravité...)."""
+    corps = "".join(f"<br><b>{html.escape(str(k))}</b> : {html.escape(str(v))}" for k, v in lignes)
+    return folium.Popup(f"<b>{html.escape(str(titre))}</b>{corps}", max_width=280)
+
+
 def _carte(donnees):
     coords = donnees["coords"]
     centre = (
@@ -83,11 +90,16 @@ def _carte(donnees):
             color="#37474f",
             fill=True,
             fill_color="#37474f",
-            tooltip=f"Quartier : {q['nom']}",
+            tooltip=q["nom"],
+            popup=_popup(
+                q["nom"],
+                [("Type", "Quartier")],
+            ),
         ).add_to(carte)
 
     for inc in donnees["incidents_a_traiter"]:
         niveau = priorite.gravite(inc)
+        nom_quartier = donnees["noms"].get(int(inc["quartier_id"]), "?")
         folium.CircleMarker(
             coords[int(inc["quartier_id"])],
             radius=11,
@@ -95,7 +107,16 @@ def _carte(donnees):
             fill=True,
             fill_color=COULEURS_GRAVITE[niveau],
             fill_opacity=0.8,
-            tooltip=f"Incident #{inc['id']} : {inc['type']} ({niveau})",
+            tooltip=f"Incident #{inc['id']} ({niveau})",
+            popup=_popup(
+                f"Incident #{inc['id']} – {nom_quartier}",
+                [
+                    ("Type", inc["type"]),
+                    ("Gravité", niveau),
+                    ("Victimes", inc["nb_victimes"]),
+                    ("Statut", inc["statut"]),
+                ],
+            ),
         ).add_to(carte)
 
     for e in donnees["equipes"]:
@@ -103,7 +124,15 @@ def _carte(donnees):
         folium.Marker(
             (lat + 0.0008, lon + 0.0008),
             icon=folium.Icon(color="blue", icon="info-sign"),
-            tooltip=f"{e['nom']} ({e['statut']})",
+            tooltip=e["nom"],
+            popup=_popup(
+                e["nom"],
+                [
+                    ("Type", e["type"]),
+                    ("Statut", e["statut"]),
+                    ("Quartier", donnees["noms"].get(int(e["quartier_id"]), "?")),
+                ],
+            ),
         ).add_to(carte)
 
     return carte
@@ -135,7 +164,8 @@ def tableau_de_bord():
             "_ordre": priorite.ORDRE_GRAVITE[niveau],
             "_inc": inc,
         })
-    lignes.sort(key=lambda l: (l["_ordre"], l["id"]))
+    # Même ordre de priorité que l'attribution : gravité, victimes, date de signalement
+    lignes.sort(key=lambda l: affectation.cle_priorite(l["_inc"]))
 
     st.subheader("Incidents à traiter")
     if lignes:
@@ -162,11 +192,15 @@ def tableau_de_bord():
 
     # (c) proposition par incident : équipe, itinéraire, temps
     st.subheader("Propositions d'affectation (non enregistrées)")
-    for l in lignes:
-        inc = l["_inc"]
-        r = affectation.proposer(inc, donnees["equipes"], graphe, noms)
+    propositions = affectation.proposer_toutes(
+        donnees["incidents_a_traiter"], donnees["equipes"], graphe, noms
+    )
+    for inc, r in propositions:
+        # Nom du quartier lu directement depuis quartier_id de l'incident
+        nom_quartier = noms.get(int(inc["quartier_id"]), "?")
+        niveau = priorite.gravite(inc)
         with st.container(border=True):
-            st.markdown(f"**Incident #{inc['id']} – {inc['type']}** à {l['quartier']} · gravité : **{l['gravité']}**")
+            st.markdown(f"**Incident #{inc['id']} – {inc['type']}** à {nom_quartier} · gravité : **{niveau}**")
             if inc.get("description"):
                 st.caption(inc["description"])
             st.write(f"Calcul de gravité : {priorite.explication(inc)}")
@@ -182,7 +216,9 @@ def tableau_de_bord():
 
     # (d) carte
     st.subheader("Carte")
-    st_folium(_carte(donnees), height=520, returned_objects=[])
+    # Clé fixe + returned_objects vide : la carte n'est pas remontée à chaque rafraîchissement
+    # (tant que les données ne changent pas) et un clic ne relance pas l'application.
+    st_folium(_carte(donnees), key="carte_resqflow", height=520, returned_objects=[])
     st.caption("Routes rouges en pointillés : bloquées. Oranges : ralentissement (temps x2).")
 
     # (e) dernière actualisation
