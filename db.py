@@ -74,6 +74,42 @@ def get_incidents_a_traiter() -> list[dict]:
     )
 
 
+def get_enum_values(table: str, column: str) -> list[str]:
+    """Valeurs autorisées d'une colonne ENUM, lues dans information_schema."""
+    rows = _query(
+        "SELECT COLUMN_TYPE FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+        (_CONFIG["database"], table, column),
+    )
+    if not rows:
+        return []
+    # COLUMN_TYPE ressemble à : enum('accident','incendie',...)
+    contenu = rows[0]["COLUMN_TYPE"][len("enum("):-1]
+    return [v.strip().strip("'") for v in contenu.split(",")]
+
+
+def insert_incident(type_incident: str, quartier_id: int, nb_victimes: int, description: str | None) -> int:
+    """Insère un incident (statut 'nouveau', gravité NULL, date = maintenant). Requête paramétrée.
+
+    Renvoie l'identifiant créé. Lève une exception en cas d'erreur (géré par l'appelant).
+    """
+    conn = _connect()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO incidents (type, description, quartier_id, nb_victimes, gravite, statut, date_signalement) "
+            "VALUES (%s, %s, %s, %s, NULL, 'nouveau', NOW())",
+            (type_incident, description or None, int(quartier_id), int(nb_victimes)),
+        )
+        conn.commit()
+        return cur.lastrowid
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def get_affectations() -> list[dict]:
     return _query(
         "SELECT id, incident_id, equipe_id, date_affectation, date_arrivee, date_fin "

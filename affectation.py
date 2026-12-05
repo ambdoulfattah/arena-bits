@@ -100,11 +100,15 @@ def proposer_toutes(
         if r["equipe"] is not None:
             prises.add(int(r["equipe"]["id"]))
         else:
-            # Si des équipes compatibles étaient disponibles mais ont toutes été prises
-            # par des incidents plus prioritaires, on le dit explicitement.
+            # Si des équipes compatibles étaient disponibles ET pouvaient atteindre le quartier,
+            # mais ont toutes été prises par des incidents plus prioritaires, on le dit explicitement.
             compatibles = CORRESPONDANCE.get(inc.get("type"), [])
+            atteignables = itineraire.temps_depuis(graphe, inc["quartier_id"])
             existe_libre_au_depart = any(
-                e["type"] in compatibles and e["statut"] == "disponible" for e in equipes
+                e["type"] in compatibles
+                and e["statut"] == "disponible"
+                and int(e["quartier_id"]) in atteignables
+                for e in equipes
             )
             if existe_libre_au_depart:
                 r["explication"] = "Aucune équipe disponible (déjà proposées aux incidents plus graves)."

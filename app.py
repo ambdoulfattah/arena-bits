@@ -225,5 +225,51 @@ def tableau_de_bord():
     st.caption(f"Dernière actualisation : {datetime.now():%d/%m/%Y %H:%M:%S}")
 
 
+def formulaire_signalement():
+    """Formulaire opérateur : insère UN incident (statut nouveau, gravité NULL)."""
+    with st.sidebar:
+        st.header("Signaler un incident")
+        try:
+            types = db.get_enum_values("incidents", "type")
+            quartiers = db.get_quartiers()
+        except Exception as err:
+            st.error(f"Base indisponible : {err}")
+            return
+
+        noms_q = {q["id"]: q["nom"] for q in quartiers}
+        with st.form("signalement"):
+            type_inc = st.selectbox(
+                "Type *",
+                options=[""] + types,
+                format_func=lambda v: "— choisir —" if v == "" else v,
+            )
+            quartier_id = st.selectbox(
+                "Quartier *",
+                options=[None] + [q["id"] for q in quartiers],
+                format_func=lambda i: "— choisir —" if i is None else noms_q[i],
+            )
+            victimes = st.number_input("Nombre de victimes", min_value=0, value=0, step=1)
+            description = st.text_area("Description (facultative)")
+            envoyer = st.form_submit_button("Enregistrer")
+
+        if envoyer:
+            if not type_inc:
+                st.error("Le type est obligatoire.")
+            elif quartier_id is None:
+                st.error("Le quartier est obligatoire.")
+            elif victimes < 0:
+                st.error("Le nombre de victimes doit être positif ou nul.")
+            else:
+                try:
+                    nouvel_id = db.insert_incident(type_inc, quartier_id, int(victimes), description.strip())
+                    st.success(
+                        f"Incident enregistré (n°{nouvel_id}). "
+                        "Le tableau de bord le prendra en compte au prochain rafraîchissement."
+                    )
+                except Exception as err:
+                    st.error(f"Enregistrement impossible : {err}")
+
+
+formulaire_signalement()
 st.title("ResQFlow – Tableau de bord")
 tableau_de_bord()
