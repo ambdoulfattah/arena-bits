@@ -66,10 +66,11 @@ Toutes les commandes SQL utilisent le client MySQL de XAMPP, en root sans mot de
   ```
 
   La route 13 est Hôpital – Quartier Sud (4 min en temps normal).
-- **À voir** (après le rafraîchissement, en gardant l'incident critique de l'étape 2) :
+- **À voir** (après le rafraîchissement, sans l'incident critique de l'étape 2, qui a été annulé) :
   - sur la carte, la route Hôpital – Quartier Sud est **rouge en pointillés** ;
-  - l'incident #1 (Quartier Sud) reçoit **Ambulance A2, 11 min**, par Hôpital > Centre-ville > Quartier Sud, au lieu de A1 en 4 min ;
-  - l'incident critique #26 garde l'ambulance A1.
+  - l'incident #1 (Quartier Sud) reçoit toujours **Ambulance A1, 11 min**, par Hôpital > Centre-ville > Quartier Sud, au lieu de 4 min ;
+  - les autres propositions ne changent pas.
+  - Si l'incident critique de l'étape 2 est encore présent, l'incident #1 reçoit **Ambulance A2, 11 min**, et le critique garde A1.
 - **Annulation** :
 
   ```
@@ -85,12 +86,12 @@ Toutes les commandes SQL utilisent le client MySQL de XAMPP, en root sans mot de
   ```
 
   Ambulance A4 était déjà indisponible.
-- **À voir** (route 13 toujours bloquée, si l'étape 3 n'est pas annulée) :
-  - le critique #26 reçoit **Police B1, 0 min** (« Premier choix ambulance indisponible ») ;
-  - l'incident #1 reçoit **Police B2, 0 min** ;
-  - l'incident #3 (malaise, ambulance seule possible) affiche **« Aucune équipe disponible pour cet incident »** ;
-  - l'incident #5 reçoit **Police B3, 12 min** ;
-  - l'incident #4 affiche **« Aucune équipe disponible (déjà proposées aux incidents plus graves) »**.
+- **À voir** (mode pas à pas : base de départ, sans incident critique ni route bloquée) :
+  - l'incident #1 (Quartier Sud) reçoit **Police B2, 0 min** (« Premier choix ambulance indisponible ») ;
+  - l'incident #3 (malaise, ambulance seule possible) affiche **« Aucune équipe disponible pour cet incident : aucune équipe « ambulance » disponible »** ;
+  - l'incident #5 reçoit **Police B1, 6 min**, par Centre-ville > Quartier Ouest ;
+  - l'incident #2 garde **Pompiers P2, 0 min** ; l'incident #4 reçoit **Police B3, 6 min** ; l'incident #6 garde **Pompiers P1, 0 min**.
+  - Mode enchaîné (étapes 2 et 3 encore actives) : le critique #26 reçoit **Police B1, 0 min**, l'incident #1 **Police B2, 0 min**, l'incident #5 **Police B3, 12 min**, et l'incident #4 affiche **« Aucune équipe disponible (déjà proposées aux incidents plus graves) »**.
 - **Annulation** :
 
   ```
@@ -116,6 +117,8 @@ Attendu : 24 incidents ; routes 20 normales et 1 ralentie ; équipes 10 disponib
 
 ## Points d'attention
 
-- Les résultats ci-dessus supposent que les étapes sont enchaînées dans l'ordre. Si vous annulez une étape avant la suivante, les propositions changent.
+- Deux façons de faire la démo, avec des attendus différents :
+  - **Enchaînée** (étapes 2, 3, 4 sans annulation entre elles) : les attendus des étapes 3 et 4 ci-dessus supposent que l'incident critique de l'étape 2 est encore là.
+  - **Pas à pas** (chaque étape annulée avant la suivante) : chaque étape est vue seule, sur la base de départ. Les attendus de l'étape 3 ci-dessus sont ceux de ce mode.
 - Le compteur d'identifiants peut être à 26 (au lieu de 25) à cause de tests précédents. Le formulaire attribue alors l'identifiant 26 : les résultats ci-dessus restent valables, seul le numéro change. Le `DELETE … id >= 25` de l'étape 2 et de l'étape 5 supprime bien cet incident.
 - Les données sont simulées.
