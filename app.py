@@ -150,6 +150,12 @@ def tableau_de_bord():
     graphe = itineraire.construire_graphe(donnees["routes"])
     noms = donnees["noms"]
 
+    # Gravité retenue par incident : base, IA (si l'interrupteur est actif) ou règle.
+    utiliser_ia = bool(st.session_state.get("use_ia", False))
+    donnees["incidents_a_traiter"] = [
+        priorite.enrichir(i, utiliser_ia) for i in donnees["incidents_a_traiter"]
+    ]
+
     # (a) incidents à traiter, triés par gravité (du plus grave au moins grave)
     lignes = []
     for inc in donnees["incidents_a_traiter"]:
@@ -158,6 +164,8 @@ def tableau_de_bord():
             "id": inc["id"],
             "type": inc["type"],
             "gravité": niveau,
+            "source": inc["_source"],
+            "score règle": priorite.score(inc),
             "victimes": inc["nb_victimes"],
             "quartier": noms.get(int(inc["quartier_id"]), "?"),
             "statut": inc["statut"],
@@ -200,7 +208,10 @@ def tableau_de_bord():
         nom_quartier = noms.get(int(inc["quartier_id"]), "?")
         niveau = priorite.gravite(inc)
         with st.container(border=True):
-            st.markdown(f"**Incident #{inc['id']} – {inc['type']}** à {nom_quartier} · gravité : **{niveau}**")
+            st.markdown(
+                f"**Incident #{inc['id']} – {inc['type']}** à {nom_quartier} · gravité : **{niveau}** "
+                f"(source : {inc['_source']}, score règle : {priorite.score(inc)})"
+            )
             if inc.get("description"):
                 st.caption(inc["description"])
             st.write(f"Calcul de gravité : {priorite.explication(inc)}")
@@ -269,6 +280,14 @@ def formulaire_signalement():
                 except Exception as err:
                     st.error(f"Enregistrement impossible : {err}")
 
+
+with st.sidebar:
+    st.toggle(
+        "Utiliser l'IA",
+        value=False,
+        key="use_ia",
+        help="Demande une gravité à Ollama (gemma2:2b). Si Ollama ne répond pas, la règle s'applique.",
+    )
 
 formulaire_signalement()
 st.title("ResQFlow – Tableau de bord")
