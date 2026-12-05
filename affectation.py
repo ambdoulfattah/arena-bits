@@ -113,6 +113,17 @@ def proposer_toutes(
             if existe_libre_au_depart:
                 r["explication"] = "Aucune équipe disponible (déjà proposées aux incidents plus graves)."
 
+        # Types dont les équipes disponibles sont toutes déjà proposées à un incident plus prioritaire :
+        # le libellé doit dire « déjà proposées », et non « aucune disponible ».
+        for type_eq in CORRESPONDANCE.get(inc.get("type"), []):
+            tous_dispo = any(e["type"] == type_eq and e["statut"] == "disponible" for e in equipes)
+            encore_libre = any(e["type"] == type_eq for e in libres if e["statut"] == "disponible")
+            if tous_dispo and not encore_libre:
+                r["explication"] = r["explication"].replace(
+                    f"aucune équipe « {type_eq} » disponible",
+                    f"les équipes « {type_eq} » disponibles sont déjà proposées",
+                )
+
         r["explication"] = f"Priorité n°{rang}/{total} : " + r["explication"]
         r["rang"] = rang
         resultats.append((inc, r))
