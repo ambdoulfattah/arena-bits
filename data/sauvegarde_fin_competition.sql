@@ -118,7 +118,7 @@ CREATE TABLE `incidents` (
   PRIMARY KEY (`id`),
   KEY `quartier_id` (`quartier_id`),
   CONSTRAINT `incidents_ibfk_1` FOREIGN KEY (`quartier_id`) REFERENCES `quartiers` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -151,12 +151,7 @@ INSERT INTO `incidents` VALUES
 (21,'malaise','Évanouissement au marché',1,1,'faible','resolu','2026-11-24 11:05:00'),
 (22,'accident','Accrochage entre deux camions',5,0,'faible','resolu','2026-11-26 16:20:00'),
 (23,'incendie','Feu de cuisine dans un appartement',6,2,'elevee','resolu','2026-11-28 20:15:00'),
-(24,'accident','Moto contre voiture',10,2,'elevee','resolu','2026-11-30 18:35:00'),
-(25,'incendie',NULL,5,2,NULL,'nouveau','2026-12-05 14:21:51'),
-(26,'incendie',NULL,5,0,NULL,'nouveau','2026-12-05 14:23:31'),
-(27,'incendie','c\'est pas grand chose',5,0,NULL,'nouveau','2026-12-05 14:24:54'),
-(28,'incendie','c\'est pas grand chose',5,0,NULL,'nouveau','2026-12-05 14:25:02'),
-(29,'incendie','bfdt',2,8,NULL,'nouveau','2026-12-05 14:48:24');
+(24,'accident','Moto contre voiture',10,2,'elevee','resolu','2026-11-30 18:35:00');
 /*!40000 ALTER TABLE `incidents` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -257,4 +252,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-05 23:03:03
+-- Dump completed on 2026-12-05 23:10:01
